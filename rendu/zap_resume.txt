@@ -1,0 +1,9 @@
+WARN-NEW: X-Content-Type-Options Header Missing [10021] x 2 
+	http://host.docker.internal:4010/api/comptoir/moi (200 OK)
+	http://host.docker.internal:4010/api/comptoir/recherche (200 OK)
+WARN-NEW: Cross-Domain Misconfiguration [10098] x 4 
+	http://host.docker.internal:4010/api/comptoir/moi (200 OK)
+	http://host.docker.internal:4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance (400 Bad Request)
+	http://host.docker.internal:4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/demande-validation (400 Bad Request)
+	http://host.docker.internal:4010/api/comptoir/recherche (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 2	WARN-INPROG: 0	INFO: 0	IGNORE: 0	PASS: 118

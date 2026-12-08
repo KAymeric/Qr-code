@@ -1,0 +1,274 @@
+.comptoir {
+  --encre: var(--text-h);
+  --discret: var(--text);
+  --trait: var(--border);
+  --fond: var(--code-bg);
+  --carte: var(--bg);
+  --accent-comptoir: light-dark(#1f4e79, #7fb2e5);
+  --sur-accent: light-dark(#ffffff, #0d1620);
+  --succes: light-dark(#e4f4ea, #173524);
+  --succes-trait: light-dark(#2e7d4f, #6fcf97);
+  --info: light-dark(#e6effa, #1b2a3d);
+  --alerte: light-dark(#fdf0dc, #3d2d10);
+  --alerte-trait: light-dark(#b26a00, #f2b24a);
+  --erreur: light-dark(#fbe6e4, #3f1c1a);
+  --erreur-trait: light-dark(#b3261e, #f28b82);
+  flex: 1;
+  text-align: left;
+  letter-spacing: normal;
+  color: var(--encre);
+  background: var(--fond);
+}
+
+.comptoir * {
+  box-sizing: border-box;
+}
+
+.comptoir h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.comptoir h2 {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--discret);
+}
+
+.comptoir p {
+  margin: 0.2rem 0;
+}
+
+.comptoir .bandeau-haut {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--carte);
+  border-bottom: 1px solid var(--trait);
+}
+
+.comptoir .connecte {
+  margin-left: auto;
+}
+
+.comptoir .discret {
+  color: var(--discret);
+  font-size: 0.9rem;
+}
+
+.comptoir .fort {
+  font-weight: 600;
+}
+
+.comptoir .page {
+  padding: 2rem 1.5rem 6rem;
+}
+
+.comptoir .carte {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  border-radius: 0.5rem;
+}
+
+.comptoir .carte.etroite {
+  max-width: 32rem;
+}
+
+.comptoir .recherche {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  justify-items: start;
+}
+
+.comptoir .recherche label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.comptoir .ligne-code {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.comptoir .champ-code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  font:
+    600 1.25rem ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--trait);
+  border-radius: 0.35rem;
+}
+
+.comptoir .message {
+  min-height: 1.4rem;
+  color: var(--erreur-trait);
+  font-weight: 600;
+}
+
+.comptoir .attente {
+  display: block;
+  font-weight: 400;
+}
+
+.comptoir .bouton {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--encre);
+  text-decoration: none;
+  background: var(--carte);
+  border: 1px solid var(--encre);
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.comptoir .bouton.principal {
+  color: var(--sur-accent);
+  background: var(--accent-comptoir);
+  border-color: var(--accent-comptoir);
+}
+
+.comptoir .bouton:disabled {
+  color: #ffffff;
+  background: #8b96a3;
+  border-color: #8b96a3;
+  cursor: not-allowed;
+}
+
+.comptoir .bouton:focus-visible,
+.comptoir .champ-code:focus-visible,
+.comptoir select:focus-visible {
+  outline: 3px solid #f2a900;
+  outline-offset: 2px;
+}
+
+.comptoir .titre-ordonnance {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.comptoir .badge {
+  padding: 0.15rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--info);
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+}
+
+.comptoir .badge.bloque {
+  background: var(--erreur);
+  border-color: var(--erreur-trait);
+}
+
+.comptoir .blocs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.comptoir .bloc {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--trait);
+  border-radius: 0.35rem;
+}
+
+.comptoir .lignes {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.comptoir .lignes th,
+.comptoir .lignes td {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  border: 1px solid var(--trait);
+}
+
+.comptoir .lignes th {
+  font-size: 0.85rem;
+  background: var(--fond);
+}
+
+.comptoir .renouvellement,
+.comptoir .bandeau {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent-comptoir);
+  border-radius: 0.25rem;
+  background: var(--info);
+}
+
+.comptoir .renouvellement.attente,
+.comptoir .bandeau.alerte {
+  background: var(--alerte);
+  border-left-color: var(--alerte-trait);
+}
+
+.comptoir .renouvellement progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--accent-comptoir);
+}
+
+.comptoir .bandeau.succes {
+  background: var(--succes);
+  border-left-color: var(--succes-trait);
+}
+
+.comptoir .bandeau.erreur {
+  background: var(--erreur);
+  border-left-color: var(--erreur-trait);
+}
+
+.comptoir .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.comptoir .simulation {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.8rem;
+  color: #ffffff;
+  background: #2b3440;
+}
+
+.comptoir .simulation label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.comptoir .simulation select {
+  font: inherit;
+}

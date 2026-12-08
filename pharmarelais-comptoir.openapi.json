@@ -1,0 +1,846 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PharmaRelais - API du comptoir",
+    "version": "1.0.0",
+    "summary": "API que le front du comptoir appelle, servie par le back PharmaRelais.",
+    "description": "Le front du comptoir n'appelle que ce back. Seul le back appelle l'API partenaire de MediSlot, avec la clé de la pharmacie. Aucune route ne liste des ordonnances : une pharmacie ne voit que celles dont le patient présente le code.",
+    "license": {
+      "name": "Usage pédagogique",
+      "identifier": "CC-BY-NC-4.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4010",
+      "description": "Serveur simulé Prism"
+    },
+    {
+      "url": "https://comptoir.pharmarelais.test",
+      "description": "Back PharmaRelais"
+    }
+  ],
+  "tags": [
+    {
+      "name": "session",
+      "description": "Personne connectée au poste."
+    },
+    {
+      "name": "ordonnances",
+      "description": "Recherche par code et délivrance."
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/comptoir/moi": {
+      "get": {
+        "operationId": "lireMoi",
+        "tags": [
+          "session"
+        ],
+        "summary": "Savoir qui est connecté",
+        "description": "Nom, pharmacie et rôle. Le front s'en sert pour choisir le bouton de l'écran 4 ; le back revérifie le rôle à chaque délivrance.",
+        "responses": {
+          "200": {
+            "description": "Personne connectée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moi"
+                },
+                "examples": {
+                  "pharmacien": {
+                    "summary": "Pharmacien",
+                    "value": {
+                      "nom": "Nadia Benali",
+                      "role": "PHARMACIEN",
+                      "pharmacie": "Pharmacie Bellevue"
+                    }
+                  },
+                  "preparateur": {
+                    "summary": "Préparateur",
+                    "value": {
+                      "nom": "Léo Garcia",
+                      "role": "PREPARATEUR",
+                      "pharmacie": "Pharmacie Bellevue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          }
+        }
+      }
+    },
+    "/api/comptoir/recherche": {
+      "post": {
+        "operationId": "rechercherOrdonnance",
+        "tags": [
+          "ordonnances"
+        ],
+        "summary": "Retrouver une ordonnance par son code",
+        "description": "Le code voyage dans le corps, pas dans l'adresse. Les essais sont limités par session et par pharmacie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeCode"
+              },
+              "examples": {
+                "code": {
+                  "summary": "Code dicté ou scanné",
+                  "value": {
+                    "code": "K7QM3XWP9TDA"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "L'ordonnance, réduite aux données utiles à la délivrance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdonnanceADelivrer"
+                },
+                "examples": {
+                  "simple": {
+                    "summary": "Ordonnance simple",
+                    "value": {
+                      "id": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40",
+                      "patient": {
+                        "nom": "Leroy",
+                        "prenom": "Camille",
+                        "dateNaissance": "1991-03-14"
+                      },
+                      "prescripteur": {
+                        "nom": "Dr Julien Roche",
+                        "specialite": "cardiologue",
+                        "rpps": "10000000000"
+                      },
+                      "emiseLe": "2026-12-08",
+                      "valableJusquAu": "2027-03-08",
+                      "lignes": [
+                        {
+                          "medicament": "Bisoprolol 2,5 mg",
+                          "posologie": "1 comprimé le matin",
+                          "duree": "30 jours"
+                        },
+                        {
+                          "medicament": "Atorvastatine 10 mg",
+                          "posologie": "1 comprimé le soir",
+                          "duree": "90 jours"
+                        }
+                      ],
+                      "renouvellement": {
+                        "total": 1,
+                        "effectuees": 0,
+                        "prochaineDes": "2026-12-08"
+                      }
+                    }
+                  },
+                  "renouvelable": {
+                    "summary": "Ordonnance à renouveler 2 fois, deuxième délivrance possible",
+                    "value": {
+                      "id": "0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18",
+                      "patient": {
+                        "nom": "Martin",
+                        "prenom": "Hugo",
+                        "dateNaissance": "1958-06-02"
+                      },
+                      "prescripteur": {
+                        "nom": "Dr Nadia Haddad",
+                        "specialite": "médecin généraliste",
+                        "rpps": "10000000002"
+                      },
+                      "emiseLe": "2026-11-04",
+                      "valableJusquAu": "2027-02-04",
+                      "lignes": [
+                        {
+                          "medicament": "Metformine 1000 mg",
+                          "posologie": "1 comprimé matin et soir",
+                          "duree": "1 mois, à renouveler 2 fois"
+                        }
+                      ],
+                      "renouvellement": {
+                        "total": 3,
+                        "effectuees": 1,
+                        "prochaineDes": "2026-12-04"
+                      }
+                    }
+                  },
+                  "renouvelableTropTot": {
+                    "summary": "Ordonnance à renouveler, prochaine délivrance pas encore possible",
+                    "value": {
+                      "id": "0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18",
+                      "patient": {
+                        "nom": "Martin",
+                        "prenom": "Hugo",
+                        "dateNaissance": "1958-06-02"
+                      },
+                      "prescripteur": {
+                        "nom": "Dr Nadia Haddad",
+                        "specialite": "médecin généraliste",
+                        "rpps": "10000000002"
+                      },
+                      "emiseLe": "2026-11-04",
+                      "valableJusquAu": "2027-02-04",
+                      "lignes": [
+                        {
+                          "medicament": "Metformine 1000 mg",
+                          "posologie": "1 comprimé matin et soir",
+                          "duree": "1 mois, à renouveler 2 fois"
+                        }
+                      ],
+                      "renouvellement": {
+                        "total": 3,
+                        "effectuees": 2,
+                        "prochaineDes": "2027-01-04"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          },
+          "409": {
+            "$ref": "#/components/responses/DejaDelivree"
+          },
+          "410": {
+            "$ref": "#/components/responses/PlusValable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TropDEssais"
+          }
+        }
+      }
+    },
+    "/api/comptoir/ordonnances/{id}/delivrance": {
+      "post": {
+        "operationId": "delivrerOrdonnance",
+        "tags": [
+          "ordonnances"
+        ],
+        "summary": "Délivrer, par UUID et avec le code",
+        "description": "Réservé au pharmacien. Connaître l'identifiant ne suffit pas : le corps redonne le code. Le back ajoute lui-même le RPPS du pharmacien et la clé d'idempotence avant d'appeler MediSlot.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "UUID de l'ordonnance, jamais un numéro séquentiel.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeCode"
+              },
+              "examples": {
+                "code": {
+                  "summary": "Code dicté ou scanné",
+                  "value": {
+                    "code": "K7QM3XWP9TDA"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Délivrance enregistrée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivrance"
+                },
+                "examples": {
+                  "simple": {
+                    "summary": "Ordonnance simple délivrée",
+                    "value": {
+                      "id": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40",
+                      "statut": "DELIVREE",
+                      "numero": 1,
+                      "restantes": 0,
+                      "delivreeLe": "2026-12-09T10:42:00+01:00"
+                    }
+                  },
+                  "renouvelable": {
+                    "summary": "Deuxième délivrance sur trois",
+                    "value": {
+                      "id": "0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18",
+                      "statut": "A_RENOUVELER",
+                      "numero": 2,
+                      "restantes": 1,
+                      "delivreeLe": "2026-12-09T10:42:00+01:00",
+                      "prochaineDes": "2027-01-04"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          },
+          "403": {
+            "$ref": "#/components/responses/RoleInsuffisant"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          },
+          "409": {
+            "$ref": "#/components/responses/DelivranceImpossible"
+          },
+          "410": {
+            "$ref": "#/components/responses/PlusValable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TropDEssais"
+          }
+        }
+      }
+    },
+    "/api/comptoir/ordonnances/{id}/demande-validation": {
+      "post": {
+        "operationId": "demanderValidation",
+        "tags": [
+          "ordonnances"
+        ],
+        "summary": "Demander la validation (préparateur)",
+        "description": "Le préparateur ne délivre pas : il transmet la demande. 202 signifie reçu, traité plus tard par un pharmacien.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "UUID de l'ordonnance, jamais un numéro séquentiel.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeCode"
+              },
+              "examples": {
+                "code": {
+                  "summary": "Code dicté ou scanné",
+                  "value": {
+                    "code": "K7QM3XWP9TDA"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Demande reçue, en attente du pharmacien."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          },
+          "409": {
+            "$ref": "#/components/responses/DelivranceImpossible"
+          },
+          "410": {
+            "$ref": "#/components/responses/PlusValable"
+          },
+          "429": {
+            "$ref": "#/components/responses/TropDEssais"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION",
+        "description": "Cookie de session HttpOnly, SameSite, posé à la connexion."
+      }
+    },
+    "schemas": {
+      "Moi": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nom",
+          "role",
+          "pharmacie"
+        ],
+        "properties": {
+          "nom": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PHARMACIEN",
+              "PREPARATEUR"
+            ]
+          },
+          "pharmacie": {
+            "type": "string"
+          }
+        }
+      },
+      "DemandeCode": {
+        "description": "Le code seul : ni statut, ni autre identifiant.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/CodeOrdonnance"
+          }
+        }
+      },
+      "CodeOrdonnance": {
+        "description": "Code remis au patient : 12 caractères sans 0, O, 1 ni I, environ 60 bits. Usage unique par délivrance.",
+        "type": "string",
+        "pattern": "^[A-HJ-NP-Z2-9]{12}$"
+      },
+      "Patient": {
+        "description": "Identité minimale pour vérifier la personne au comptoir. Ni téléphone, ni adresse, ni numéro de sécurité sociale.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nom",
+          "prenom",
+          "dateNaissance"
+        ],
+        "properties": {
+          "nom": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "dateNaissance": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Prescripteur": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nom",
+          "specialite",
+          "rpps"
+        ],
+        "properties": {
+          "nom": {
+            "type": "string"
+          },
+          "specialite": {
+            "type": "string"
+          },
+          "rpps": {
+            "type": "string",
+            "pattern": "^[0-9]{11}$"
+          }
+        }
+      },
+      "Ligne": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "medicament",
+          "posologie",
+          "duree"
+        ],
+        "properties": {
+          "medicament": {
+            "type": "string"
+          },
+          "posologie": {
+            "type": "string"
+          },
+          "duree": {
+            "type": "string"
+          }
+        }
+      },
+      "Renouvellement": {
+        "description": "Toujours présent. total vaut 1 pour une ordonnance simple. Avant prochaineDes, un renouvellement est refusé (409 trop-tot) ; la première délivrance ne dépend pas de la date.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "effectuees",
+          "prochaineDes"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "effectuees": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prochaineDes": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "OrdonnanceADelivrer": {
+        "description": "Les seules données utiles à la délivrance. Pas de motif de consultation, pas de statut modifiable, pas d'identifiant numérique.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "patient",
+          "prescripteur",
+          "emiseLe",
+          "valableJusquAu",
+          "lignes",
+          "renouvellement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "prescripteur": {
+            "$ref": "#/components/schemas/Prescripteur"
+          },
+          "emiseLe": {
+            "type": "string",
+            "format": "date"
+          },
+          "valableJusquAu": {
+            "type": "string",
+            "format": "date"
+          },
+          "lignes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Ligne"
+            }
+          },
+          "renouvellement": {
+            "$ref": "#/components/schemas/Renouvellement"
+          }
+        }
+      },
+      "Delivrance": {
+        "description": "Résultat d'une délivrance : son rang et ce qui reste. Ne dit pas quelle pharmacie a délivré.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "statut",
+          "numero",
+          "restantes",
+          "delivreeLe"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "DELIVREE",
+              "A_RENOUVELER"
+            ]
+          },
+          "numero": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "restantes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "delivreeLe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prochaineDes": {
+            "type": "string",
+            "format": "date",
+            "description": "Présent seulement quand il reste un renouvellement."
+          }
+        }
+      },
+      "Probleme": {
+        "description": "Erreur au format RFC 9457. Le front affiche title et réagit à type, jamais au texte.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Identifiant stable de la famille d'erreur."
+          },
+          "title": {
+            "type": "string",
+            "description": "Message affiché tel quel à l'écran."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Précision affichable, sans donnée médicale."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          }
+        }
+      }
+    },
+    "responses": {
+      "Invalide": {
+        "description": "Champ en trop, code hors format ou identifiant non UUID.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "invalide": {
+                "summary": "Corps, code ou identifiant mal formé",
+                "value": {
+                  "type": "/erreurs/invalide",
+                  "title": "Demande invalide",
+                  "status": 400
+                }
+              }
+            }
+          }
+        }
+      },
+      "SessionRequise": {
+        "description": "Pas de session valide.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "session": {
+                "summary": "Cookie SESSION absent ou expiré",
+                "value": {
+                  "type": "/erreurs/session",
+                  "title": "Reconnectez-vous",
+                  "status": 401
+                }
+              }
+            }
+          }
+        }
+      },
+      "RoleInsuffisant": {
+        "description": "Session valide, mais rôle préparateur.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "role": {
+                "summary": "Préparateur qui tente de délivrer",
+                "value": {
+                  "type": "/erreurs/role",
+                  "title": "Seul un pharmacien peut valider la délivrance.",
+                  "status": 403
+                }
+              }
+            }
+          }
+        }
+      },
+      "Introuvable": {
+        "description": "Code inconnu, ou code qui ne correspond pas à l'identifiant : même réponse dans les deux cas.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "introuvable": {
+                "summary": "Code inconnu",
+                "value": {
+                  "type": "/erreurs/introuvable",
+                  "title": "Aucune ordonnance ne correspond à ce code.",
+                  "status": 404
+                }
+              }
+            }
+          }
+        }
+      },
+      "DejaDelivree": {
+        "description": "Ordonnance déjà délivrée. Ne dit ni où ni quand.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "dejaDelivree": {
+                "summary": "Toutes les délivrances sont faites",
+                "value": {
+                  "type": "/erreurs/deja-delivree",
+                  "title": "Cette ordonnance a déjà été délivrée.",
+                  "status": 409
+                }
+              }
+            }
+          }
+        }
+      },
+      "DelivranceImpossible": {
+        "description": "Déjà délivrée, ou renouvellement demandé trop tôt : deux types distincts.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "dejaDelivree": {
+                "summary": "Toutes les délivrances sont faites",
+                "value": {
+                  "type": "/erreurs/deja-delivree",
+                  "title": "Cette ordonnance a déjà été délivrée.",
+                  "status": 409
+                }
+              },
+              "tropTot": {
+                "summary": "Renouvellement demandé avant la date",
+                "value": {
+                  "type": "/erreurs/trop-tot",
+                  "title": "Le prochain renouvellement n'est pas encore possible.",
+                  "detail": "Possible à partir du 04/01/2027.",
+                  "status": 409
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlusValable": {
+        "description": "Ordonnance expirée, ou annulée par le médecin : deux types distincts, sans raison médicale.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "expiree": {
+                "summary": "Validité de trois mois dépassée",
+                "value": {
+                  "type": "/erreurs/expiree",
+                  "title": "Cette ordonnance n'est plus valable.",
+                  "status": 410
+                }
+              },
+              "annulee": {
+                "summary": "Annulée par le médecin, sans le motif médical",
+                "value": {
+                  "type": "/erreurs/annulee",
+                  "title": "Le prescripteur a annulé cette ordonnance.",
+                  "detail": "Ne délivrez pas. Orientez le patient vers son médecin.",
+                  "status": 410
+                }
+              }
+            }
+          }
+        }
+      },
+      "TropDEssais": {
+        "description": "Trop de codes incorrects depuis ce poste.",
+        "headers": {
+          "Retry-After": {
+            "description": "Secondes à attendre avant un nouvel essai.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 60
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "tropDEssais": {
+                "summary": "Limite de codes incorrects atteinte",
+                "value": {
+                  "type": "/erreurs/trop-d-essais",
+                  "title": "Trop de codes incorrects. Réessayez dans une minute.",
+                  "status": 429
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

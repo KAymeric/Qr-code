@@ -1,0 +1,435 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MediSlot Pro - API du médecin",
+    "version": "1.0.0",
+    "summary": "API de l'écran 5 : le suivi des ordonnances du médecin connecté et leur annulation.",
+    "description": "Le médecin vient de la session, jamais du corps ni de l'adresse. L'ordonnance d'un autre médecin répond 404, comme une ordonnance inexistante. Une ordonnance émise ne se modifie pas : elle s'annule et on en rédige une nouvelle.",
+    "license": {
+      "name": "Usage pédagogique",
+      "identifier": "CC-BY-NC-4.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4012",
+      "description": "Serveur simulé Prism"
+    },
+    {
+      "url": "https://pro.medislot.test",
+      "description": "MediSlot Pro"
+    }
+  ],
+  "tags": [
+    {
+      "name": "ordonnances",
+      "description": "Ordonnances du médecin connecté."
+    }
+  ],
+  "security": [
+    {
+      "sessionPro": []
+    }
+  ],
+  "paths": {
+    "/api/medecin/ordonnances": {
+      "get": {
+        "operationId": "listerMesOrdonnances",
+        "tags": [
+          "ordonnances"
+        ],
+        "summary": "Lister les ordonnances du médecin connecté",
+        "description": "Seulement celles dont il est l'auteur. Le statut ne nomme pas la pharmacie : c'est le patient qui la choisit.",
+        "parameters": [
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "description": "Filtre par statut.",
+            "schema": {
+              "$ref": "#/components/schemas/Statut"
+            },
+            "example": "EN_ATTENTE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordonnances du médecin, de la plus récente à la plus ancienne.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrdonnanceSuivie"
+                  }
+                },
+                "examples": {
+                  "toutes": {
+                    "summary": "Tous les statuts",
+                    "value": [
+                      {
+                        "id": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40",
+                        "patient": {
+                          "nom": "Leroy",
+                          "prenom": "Camille"
+                        },
+                        "emiseLe": "2026-12-08",
+                        "statut": "DELIVREE",
+                        "delivreeLe": "2026-12-09T17:42:00+01:00"
+                      },
+                      {
+                        "id": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b",
+                        "patient": {
+                          "nom": "Ferrand",
+                          "prenom": "Yanis"
+                        },
+                        "emiseLe": "2026-12-02",
+                        "statut": "EN_ATTENTE"
+                      },
+                      {
+                        "id": "3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+                        "patient": {
+                          "nom": "Marchand",
+                          "prenom": "Inès"
+                        },
+                        "emiseLe": "2026-09-03",
+                        "statut": "EXPIREE"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          }
+        }
+      }
+    },
+    "/api/medecin/ordonnances/{id}/annulation": {
+      "post": {
+        "operationId": "annulerOrdonnance",
+        "tags": [
+          "ordonnances"
+        ],
+        "summary": "Annuler une ordonnance en attente ou à renouveler",
+        "description": "Bloque la délivrance dans toutes les pharmacies : la recherche suivante répond 410 /erreurs/annulee. Le motif et le commentaire restent chez MediSlot. Une ordonnance entièrement délivrée ne s'annule plus.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "UUID de l'ordonnance, jamais un numéro séquentiel.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Annulation"
+              },
+              "examples": {
+                "posologie": {
+                  "summary": "Erreur de dose",
+                  "value": {
+                    "motif": "ERREUR_POSOLOGIE"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ordonnance annulée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdonnanceAnnulee"
+                },
+                "examples": {
+                  "annulee": {
+                    "summary": "Ordonnance simple annulée",
+                    "value": {
+                      "id": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b",
+                      "statut": "ANNULEE",
+                      "annuleeLe": "2026-12-08T11:05:00+01:00",
+                      "delivrancesAnnulees": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/SessionRequise"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          },
+          "409": {
+            "$ref": "#/components/responses/AnnulationImpossible"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionPro": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION_PRO",
+        "description": "Cookie de session du médecin, posé après la connexion CPS ou e-CPS."
+      }
+    },
+    "schemas": {
+      "Statut": {
+        "type": "string",
+        "enum": [
+          "EN_ATTENTE",
+          "A_RENOUVELER",
+          "DELIVREE",
+          "EXPIREE",
+          "ANNULEE"
+        ]
+      },
+      "OrdonnanceSuivie": {
+        "description": "Ligne de l'écran 5. Pas de nom de pharmacie.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "patient",
+          "emiseLe",
+          "statut"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nom",
+              "prenom"
+            ],
+            "properties": {
+              "nom": {
+                "type": "string"
+              },
+              "prenom": {
+                "type": "string"
+              }
+            }
+          },
+          "emiseLe": {
+            "type": "string",
+            "format": "date"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/Statut"
+          },
+          "delivreeLe": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Dernière délivrance, si au moins une a eu lieu."
+          },
+          "annuleeLe": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Annulation": {
+        "description": "Motif dans une liste fermée, commentaire facultatif. Ni statut, ni identifiant de médecin : c'est la session qui le donne.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "motif"
+        ],
+        "properties": {
+          "motif": {
+            "type": "string",
+            "enum": [
+              "ERREUR_POSOLOGIE",
+              "ERREUR_MEDICAMENT",
+              "TRAITEMENT_ARRETE",
+              "INTERACTION",
+              "ERREUR_PATIENT",
+              "AUTRE"
+            ]
+          },
+          "commentaire": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "OrdonnanceAnnulee": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "statut",
+          "annuleeLe",
+          "delivrancesAnnulees"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statut": {
+            "type": "string",
+            "const": "ANNULEE"
+          },
+          "annuleeLe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivrancesAnnulees": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Délivrances restantes qui ne pourront plus avoir lieu."
+          }
+        }
+      },
+      "Probleme": {
+        "description": "Erreur au format RFC 9457. Le front affiche title et réagit à type, jamais au texte.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Identifiant stable de la famille d'erreur."
+          },
+          "title": {
+            "type": "string",
+            "description": "Message affiché tel quel à l'écran."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Précision affichable, sans donnée médicale."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          }
+        }
+      }
+    },
+    "responses": {
+      "Invalide": {
+        "description": "Motif hors liste, champ en trop ou identifiant non UUID.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "invalide": {
+                "summary": "Corps, code ou identifiant mal formé",
+                "value": {
+                  "type": "/erreurs/invalide",
+                  "title": "Demande invalide",
+                  "status": 400
+                }
+              }
+            }
+          }
+        }
+      },
+      "SessionRequise": {
+        "description": "Pas de session médecin valide.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "session": {
+                "summary": "Cookie SESSION_PRO absent ou expiré",
+                "value": {
+                  "type": "/erreurs/session",
+                  "title": "Reconnectez-vous",
+                  "status": 401
+                }
+              }
+            }
+          }
+        }
+      },
+      "Introuvable": {
+        "description": "Ordonnance inexistante ou rédigée par un autre médecin : même réponse.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "introuvable": {
+                "summary": "Inconnue ou pas la sienne",
+                "value": {
+                  "type": "/erreurs/introuvable",
+                  "title": "Ordonnance introuvable.",
+                  "status": 404
+                }
+              }
+            }
+          }
+        }
+      },
+      "AnnulationImpossible": {
+        "description": "Ordonnance déjà délivrée en totalité, ou déjà annulée.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "dejaDelivree": {
+                "summary": "Tout a été délivré",
+                "value": {
+                  "type": "/erreurs/deja-delivree",
+                  "title": "Cette ordonnance a déjà été délivrée.",
+                  "status": 409
+                }
+              },
+              "dejaAnnulee": {
+                "summary": "Annulée une première fois",
+                "value": {
+                  "type": "/erreurs/deja-annulee",
+                  "title": "Cette ordonnance est déjà annulée.",
+                  "status": 409
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

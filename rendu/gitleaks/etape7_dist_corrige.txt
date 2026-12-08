@@ -1,0 +1,5 @@
+$ gitleaks dir /repo/dist -c /repo/.gitleaks.toml --redact
+3:01PM INF scanned ~353191 bytes (353.19 KB) in 1.08s
+3:01PM INF no leaks found
+$ grep -c "mslt_" dist/assets/*.js
+0

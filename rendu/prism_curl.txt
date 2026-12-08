@@ -1,0 +1,176 @@
+
+### OK   F1 moi, pharmacien -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"nom":"Nadia Benali","role":"PHARMACIEN","pharmacie":"Pharmacie Bellevue"}
+
+### OK   F1 moi, préparateur -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"nom":"Léo Garcia","role":"PREPARATEUR","pharmacie":"Pharmacie Bellevue"}
+
+### OK   F2 recherche par code -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","patient":{"nom":"Leroy","prenom":"Camille","dateNaissance":"1991-03-14"},"prescripteur":{"nom":"Dr Julien Roche","specialite":"cardiologue","rpps":"10000000000"},"emiseLe":"2026-12-08","valableJusquAu":"2027-03-08","lignes":[{"medicament":"Bisoprolol 2,5 mg","posologie":"1 comprimé le matin","duree":"30 jours"},{"medicament":"Atorvastatine 10 mg","posologie":"1 comprimé le soir","duree":"90 jours"}],"renouvellement":{"total":1,"effectuees":0,"prochaineDes":"2026-12-08"}}
+
+### OK   F3 champ en trop -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'status'"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F4 code de 4 chiffres -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","body","code"],"severity":"Error","code":"pattern","message":"Request body property code must match pattern \"^[A-HJ-NP-Z2-9]{12}$\""}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F5 délivrance par UUID -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","statut":"DELIVREE","numero":1,"restantes":0,"delivreeLe":"2026-12-09T10:42:00+01:00"}
+
+### OK   F5 identifiant séquentiel -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","path","id"],"severity":"Error","code":"format","message":"Request path parameter id must match format \"uuid\""}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F5 corps sans code -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","body"],"severity":"Error","code":"required","message":"Request body must have required property 'code'"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F5 délivrance refusée au préparateur -> 403
+HTTP/1.1 403 Forbidden
+Content-type: application/problem+json
+
+{"type":"/erreurs/role","title":"Seul un pharmacien peut valider la délivrance.","status":403}
+
+### OK   F6 demande de validation -> 202
+HTTP/1.1 202 Accepted
+
+### OK   F7 aucune route de liste -> 404
+HTTP/1.1 404 Not Found
+content-type: application/problem+json
+
+{"type":"https://stoplight.io/prism/errors#NO_PATH_MATCHED_ERROR","title":"Route not resolved, no path matched","status":404,"detail":"The route /api/comptoir/ordonnances hasn't been found in the specification file"}
+
+### OK   F8 sans cookie -> 401
+HTTP/1.1 401 Unauthorized
+sl-violations: [{"location":["request"],"severity":"Error","code":401,"message":"Invalid security scheme used"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/session","title":"Reconnectez-vous","status":401}
+
+### OK   F9 recherche, Prefer code=404 -> 404
+HTTP/1.1 404 Not Found
+Content-type: application/problem+json
+
+{"type":"/erreurs/introuvable","title":"Aucune ordonnance ne correspond à ce code.","status":404}
+
+### OK   F9 recherche, Prefer code=409 -> 409
+HTTP/1.1 409 Conflict
+Content-type: application/problem+json
+
+{"type":"/erreurs/deja-delivree","title":"Cette ordonnance a déjà été délivrée.","status":409}
+
+### OK   F9 recherche, Prefer code=410 -> 410
+HTTP/1.1 410 Gone
+Content-type: application/problem+json
+
+{"type":"/erreurs/expiree","title":"Cette ordonnance n'est plus valable.","status":410}
+
+### OK   F9 recherche, Prefer code=429 -> 429
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60
+Content-type: application/problem+json
+
+{"type":"/erreurs/trop-d-essais","title":"Trop de codes incorrects. Réessayez dans une minute.","status":429}
+
+### OK   F20 recherche, à renouveler -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"id":"0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18","patient":{"nom":"Martin","prenom":"Hugo","dateNaissance":"1958-06-02"},"prescripteur":{"nom":"Dr Nadia Haddad","specialite":"médecin généraliste","rpps":"10000000002"},"emiseLe":"2026-11-04","valableJusquAu":"2027-02-04","lignes":[{"medicament":"Metformine 1000 mg","posologie":"1 comprimé matin et soir","duree":"1 mois, à renouveler 2 fois"}],"renouvellement":{"total":3,"effectuees":1,"prochaineDes":"2026-12-04"}}
+
+### OK   F20 délivrance 2 sur 3 -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"id":"0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18","statut":"A_RENOUVELER","numero":2,"restantes":1,"delivreeLe":"2026-12-09T10:42:00+01:00","prochaineDes":"2027-01-04"}
+
+### OK   F20 renouvellement trop tôt -> 409
+HTTP/1.1 409 Conflict
+Content-type: application/problem+json
+
+{"type":"/erreurs/trop-tot","title":"Le prochain renouvellement n'est pas encore possible.","detail":"Possible à partir du 04/01/2027.","status":409}
+
+### OK   F21 annulée par le médecin -> 410
+HTTP/1.1 410 Gone
+Content-type: application/problem+json
+
+{"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+
+### OK   F21 expirée -> 410
+HTTP/1.1 410 Gone
+Content-type: application/problem+json
+
+{"type":"/erreurs/expiree","title":"Cette ordonnance n'est plus valable.","status":410}
+
+### OK   F21 annulée, à la demande de validation -> 410
+HTTP/1.1 410 Gone
+Content-type: application/problem+json
+
+{"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+
+### OK   F24 liste du médecin -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+[{"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","patient":{"nom":"Leroy","prenom":"Camille"},"emiseLe":"2026-12-08","statut":"DELIVREE","delivreeLe":"2026-12-09T17:42:00+01:00"},{"id":"9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b","patient":{"nom":"Ferrand","prenom":"Yanis"},"emiseLe":"2026-12-02","statut":"EN_ATTENTE"},{"id":"3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f","patient":{"nom":"Marchand","prenom":"Inès"},"emiseLe":"2026-09-03","statut":"EXPIREE"}]
+
+### OK   F24 annulation -> 200
+HTTP/1.1 200 OK
+Content-type: application/json
+
+{"id":"9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b","statut":"ANNULEE","annuleeLe":"2026-12-08T11:05:00+01:00","delivrancesAnnulees":1}
+
+### OK   F24 statut glissé dans le corps -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'statut'"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F24 motif hors liste -> 400
+HTTP/1.1 400 Bad Request
+sl-violations: [{"location":["request","body","motif"],"severity":"Error","code":"enum","message":"Request body property motif must be equal to one of the allowed values: ERREUR_POSOLOGIE, ERREUR_MEDICAMENT, TRAITEMENT_ARRETE, INTERACTION, ERREUR_PATIENT, AUTRE"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+### OK   F24 déjà délivrée -> 409
+HTTP/1.1 409 Conflict
+Content-type: application/problem+json
+
+{"type":"/erreurs/deja-delivree","title":"Cette ordonnance a déjà été délivrée.","status":409}
+
+### OK   F24 sans session médecin -> 401
+HTTP/1.1 401 Unauthorized
+sl-violations: [{"location":["request"],"severity":"Error","code":401,"message":"Invalid security scheme used"}]
+Content-type: application/problem+json
+
+{"type":"/erreurs/session","title":"Reconnectez-vous","status":401}
+
+0 échec(s)

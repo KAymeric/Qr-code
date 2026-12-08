@@ -1,0 +1,11 @@
+$ gitleaks dir /repo/.env --redact
+Finding:     VITE_MEDISLOT_SECRET=REDACTED
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     5.101345
+File:        /repo/.env
+Line:        1
+Fingerprint: /repo/.env:generic-api-key:1
+
+3:01PM INF scanned ~59 bytes (59 bytes) in 9.13ms
+3:01PM WRN leaks found: 1

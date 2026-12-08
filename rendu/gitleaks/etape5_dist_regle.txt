@@ -1,0 +1,11 @@
+$ gitleaks dir /repo/dist -c /repo/.gitleaks.toml --redact
+Finding:     REDACTED
+Secret:      REDACTED
+RuleID:      medislot-secret-client
+Entropy:     5.101345
+File:        /repo/dist/assets/index-CC6ojn4F.js
+Line:        9
+Fingerprint: /repo/dist/assets/index-CC6ojn4F.js:medislot-secret-client:9
+
+3:01PM INF scanned ~353254 bytes (353.25 KB) in 1.12s
+3:01PM WRN leaks found: 1

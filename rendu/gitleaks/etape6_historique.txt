@@ -1,0 +1,16 @@
+$ gitleaks git /repo -c /repo/.gitleaks.toml --redact
+Finding:     REDACTED
+Secret:      REDACTED
+RuleID:      medislot-secret-client
+Entropy:     5.101345
+File:        .env
+Line:        1
+Commit:      e39f3aff0c1c770eb5760b363bbcd78419fd8693
+Author:      essai
+Email:       essai@example.test
+Date:        2026-12-08T15:01:16Z
+Fingerprint: e39f3aff0c1c770eb5760b363bbcd78419fd8693:.env:medislot-secret-client:1
+
+3:01PM INF 3 commits scanned.
+3:01PM INF scanned ~160845 bytes (160.85 KB) in 189ms
+3:01PM WRN leaks found: 1

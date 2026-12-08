@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { Link } from 'react-router'
 import { formatDate, type Prescription } from '../types'
 import { PrescriptionSummary } from './PrescriptionCard'
 import { usePrescriptions } from './usePrescriptions'
@@ -9,8 +8,6 @@ import './Client.css'
 function Client() {
   const { prescriptions, error } = usePrescriptions()
   const [selected, setSelected] = useState<Prescription | null>(null)
-
-  const selectedPath = selected ? `/ordonnance/${selected.uuid}` : null
 
   return (
     <section className="client">
@@ -38,9 +35,9 @@ function Client() {
       </div>
 
       <aside className="client-qr">
-        {selected && selectedPath ? (
+        {selected ? (
           <>
-            <QRCodeSVG value={`${window.location.origin}${selectedPath}`} size={256} />
+            <QRCodeSVG value={selected.code} size={256} />
             <p>
               Code : <code>{selected.code}</code>
             </p>
@@ -48,7 +45,6 @@ function Client() {
               Ordonnance du Dr {selected.doctor}, valable jusqu'au{' '}
               {formatDate(selected.validation_date)}
             </p>
-            <Link to={selectedPath}>Voir l'ordonnance</Link>
           </>
         ) : (
           <p>Sélectionnez une ordonnance pour afficher son QR code.</p>
