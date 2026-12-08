@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: qr-code-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qrcode}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qrcode}
+      POSTGRES_DB: ${POSTGRES_DB:-qrcode}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: qr-code-backend
+    command: npm run dev
+    environment:
+      # Dans le réseau Docker, la base est joignable via le nom du service.
+      DATABASE_URL: postgres://${POSTGRES_USER:-qrcode}:${POSTGRES_PASSWORD:-qrcode}@db:5432/${POSTGRES_DB:-qrcode}
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: qr-code-frontend
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      API_PROXY_TARGET: http://backend:3001
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

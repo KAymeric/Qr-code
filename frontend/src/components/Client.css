@@ -1,0 +1,25 @@
+.client {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  text-align: left;
+  flex: 1;
+}
+
+.client-qr {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.client-qr svg {
+  padding: 16px;
+  background: #fff;
+  border-radius: 8px;
+}

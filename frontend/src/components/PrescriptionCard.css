@@ -1,0 +1,36 @@
+.prescription-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prescription-card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.prescription-card:hover {
+  box-shadow: var(--shadow);
+}
+
+.prescription-card[aria-pressed='true'] {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.prescription-card strong {
+  color: var(--text-h);
+}
