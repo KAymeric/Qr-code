@@ -1,0 +1,12 @@
+No configurations were provided -- using built in recommended configuration by default.
+validating pharmarelais-comptoir.openapi.json...
+pharmarelais-comptoir.openapi.json: validated in 29ms
+Woohoo! Your API description is valid. 🎉
+No configurations were provided -- using built in recommended configuration by default.
+validating medislot-partenaire.openapi.json...
+medislot-partenaire.openapi.json: validated in 127ms
+Woohoo! Your API description is valid. 🎉
+No configurations were provided -- using built in recommended configuration by default.
+validating medislot-medecin.openapi.json...
+medislot-medecin.openapi.json: validated in 188ms
+Woohoo! Your API description is valid. 🎉

@@ -35,12 +35,22 @@ services:
       db:
         condition: service_healthy
 
+  prism:
+    image: stoplight/prism:5
+    container_name: qr-code-prism
+    command: mock -h 0.0.0.0 -p 4010 /contrats/pharmarelais-comptoir.openapi.json
+    ports:
+      - "${PRISM_PORT:-4010}:4010"
+    volumes:
+      - ./pharmarelais-comptoir.openapi.json:/contrats/pharmarelais-comptoir.openapi.json:ro
+
   frontend:
     build: ./frontend
     container_name: qr-code-frontend
     command: npm run dev -- --host 0.0.0.0
     environment:
       API_PROXY_TARGET: http://backend:3001
+      COMPTOIR_PROXY_TARGET: http://prism:4010
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:
@@ -48,6 +58,7 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+      - prism
 
 volumes:
   db-data:

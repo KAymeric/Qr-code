@@ -6,10 +6,14 @@ import { PRESCRIPTION_COLUMNS, type Prescription } from "@/lib/prescriptions";
 
 const MAX_CODE_ATTEMPTS = 5;
 
-// Code aléatoire de 8 chiffres ("00000000" à "99999999", zéros de tête conservés),
-// tiré avec un générateur cryptographique pour qu'il ne soit pas prévisible.
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 12;
+
 function generateCode(): string {
-  return String(randomInt(0, 100_000_000)).padStart(8, "0");
+  return Array.from(
+    { length: CODE_LENGTH },
+    () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
+  ).join("");
 }
 
 // Liste les ordonnances non consommées, les plus récentes d'abord.

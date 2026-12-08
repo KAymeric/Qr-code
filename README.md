@@ -1,14 +1,17 @@
 # qr-code
 
-Gestion d'ordonnances : le médecin crée une ordonnance, le patient la présente sous forme de QR code, le pharmacien la retrouve par son code et la consomme.
+Gestion d'ordonnances : le médecin crée une ordonnance, le patient la présente sous forme de QR code, la pharmacie la retrouve par son code et la délivre.
+
+Le travail du TP PharmaRelais (contrats OpenAPI, serveur simulé, écrans 3 et 4, contrôles ZAP et gitleaks) est décrit dans [RAPPORT.md](RAPPORT.md).
 
 | Service    | Stack                         | Port |
 |------------|-------------------------------|------|
 | `frontend` | React 19 + Vite + TypeScript  | 5173 |
 | `backend`  | Next.js 16 (API routes) + TS  | 3001 |
 | `db`       | PostgreSQL 17                 | 5433 |
+| `prism`    | Prism, serveur simulé du contrat du comptoir | 4010 |
 
-Les trois services tournent dans Docker Compose.
+Les services tournent dans Docker Compose.
 
 ## Démarrage
 
@@ -34,9 +37,11 @@ Les containers tournent en mode développement : le code de `backend/` et `front
 | Route | Pour qui | Contenu |
 |---|---|---|
 | `/rendez-vous` | Médecin | Formulaire de création d'une ordonnance (patient, docteur, ordonnance) |
-| `/mes-ordonnances` | Patient | Liste des ordonnances ; un clic affiche le QR code menant à `/ordonnance/:uuid` |
-| `/comptoir` | Pharmacien | Liste des ordonnances avec recherche par code ; un clic ouvre `/ordonnance/:uuid` |
-| `/ordonnance/:uuid` | Tous | Détail d'une ordonnance et bouton pour la consommer |
+| `/mes-ordonnances` | Patient | Liste des ordonnances ; un clic affiche le QR code, qui contient le code de l'ordonnance |
+| `/comptoir` | Pharmacie | Écran 3 : recherche par code de 12 caractères, sans liste |
+| `/comptoir/ordonnance` | Pharmacie | Écran 4 : l'ordonnance trouvée, gardée en mémoire ; au rechargement, retour à `/comptoir` |
+
+Les écrans du comptoir appellent `/api/comptoir/*`, relayé vers Prism (`COMPTOIR_PROXY_TARGET`, par défaut `http://127.0.0.1:4010`). Une fois, dans la console du navigateur : `document.cookie = "SESSION=essai"`.
 
 Les listes n'affichent pas les ordonnances déjà consommées.
 
@@ -50,7 +55,7 @@ Les listes n'affichent pas les ordonnances déjà consommées.
 | `GET` | `/api/prescriptions/:uuid` | Lit une ordonnance (`404` si inconnue) |
 | `POST` | `/api/prescriptions/:uuid/consume` | Consomme une ordonnance (`409` si déjà consommée, `410` si expirée) |
 
-À la création, le back génère l'`uuid` et un `code` aléatoire unique de 8 chiffres. La date de validité est fixée à un mois après la création.
+À la création, le back génère l'`uuid` et un `code` aléatoire unique de 12 caractères (`^[A-HJ-NP-Z2-9]{12}$`). La date de validité est fixée à un mois après la création.
 
 ## Base de données
 
@@ -62,7 +67,7 @@ Une seule table, `prescriptions`, définie dans `db/init/01-schema.sql` :
 | `consumed` | `BOOLEAN`, `false` par défaut |
 | `doctor` | `VARCHAR(255)` |
 | `patient` | `VARCHAR(255)` |
-| `code` | `CHAR(8)`, 8 chiffres, unique |
+| `code` | `CHAR(12)`, alphabet sans 0, O, 1 ni I, unique |
 | `content` | `TEXT` |
 | `creation_date` | `TIMESTAMPTZ`, date de création |
 | `validation_date` | `TIMESTAMPTZ`, création + 1 mois |

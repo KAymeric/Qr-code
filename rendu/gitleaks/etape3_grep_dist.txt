@@ -1,0 +1,2 @@
+$ grep -o "mslt_[A-Za-z0-9]*" dist/assets/*.js
+mslt_REDACTED (32 caractères, en clair dans le fichier compilé)

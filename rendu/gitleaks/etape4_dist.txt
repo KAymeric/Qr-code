@@ -1,0 +1,3 @@
+$ gitleaks dir /repo/dist --redact
+3:01PM INF scanned ~353254 bytes (353.25 KB) in 1.11s
+3:01PM INF no leaks found
