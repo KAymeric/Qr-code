@@ -1,37 +1,72 @@
 # qr-code
 
-| Partie     | Stack                         | Port |
+Gestion d'ordonnances : le médecin crée une ordonnance, le patient la présente sous forme de QR code, le pharmacien la retrouve par son code et la consomme.
+
+| Service    | Stack                         | Port |
 |------------|-------------------------------|------|
 | `frontend` | React 19 + Vite + TypeScript  | 5173 |
 | `backend`  | Next.js 16 (API routes) + TS  | 3001 |
-| `db`       | PostgreSQL 17 (Docker)        | 5433 |
+| `db`       | PostgreSQL 17                 | 5433 |
+
+Les trois services tournent dans Docker Compose.
 
 ## Démarrage
 
 ```bash
-cp .env.example .env                       # si besoin
+cp .env.example .env          # si besoin
 docker compose up -d --build
 ```
 
-Les trois services tournent dans Docker, en mode développement : le code de `backend/` et `frontend/` est monté dans les containers, les modifications sont prises en compte à chaud.
+Puis ouvrir http://localhost:5173.
 
-- Front : http://localhost:5173 (`/rendez-vous`, `/mes-ordonnances`, `/comptoir`, `/ordonnance/:uuid`)
-- API : http://localhost:3001/api/health
-- Logs : `docker compose logs -f backend frontend`
-- Après un `npm install` (nouvelle dépendance) : `docker compose up -d --build -V` (`-V` recrée le volume `node_modules`, sinon l'ancien est réutilisé)
+Les containers tournent en mode développement : le code de `backend/` et `frontend/` est monté dedans, les modifications sont prises en compte à chaud, sans rebuild.
 
-### Sans Docker pour le front et le back
+| Action | Commande |
+|---|---|
+| Logs | `docker compose logs -f backend frontend` |
+| Arrêter | `docker compose down` |
+| Après un `npm install` (nouvelle dépendance) | `docker compose up -d --build -V` |
 
-```bash
-docker compose up -d db
-cd backend && cp .env.example .env.local && npm install && npm run dev   # port 3001
-cd frontend && npm install && npm run dev                                # port 5173
-```
+`-V` est nécessaire : sans lui, Docker réutilise l'ancien volume `node_modules` et la nouvelle dépendance n'est pas trouvée.
 
-Le front proxifie `/api` vers `http://localhost:3001` (ou `API_PROXY_TARGET` si défini).
+## Pages
+
+| Route | Pour qui | Contenu |
+|---|---|---|
+| `/rendez-vous` | Médecin | Formulaire de création d'une ordonnance (patient, docteur, ordonnance) |
+| `/mes-ordonnances` | Patient | Liste des ordonnances ; un clic affiche le QR code menant à `/ordonnance/:uuid` |
+| `/comptoir` | Pharmacien | Liste des ordonnances avec recherche par code ; un clic ouvre `/ordonnance/:uuid` |
+| `/ordonnance/:uuid` | Tous | Détail d'une ordonnance et bouton pour la consommer |
+
+Les listes n'affichent pas les ordonnances déjà consommées.
+
+## API
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `GET` | `/api/health` | État de l'API et de la base |
+| `GET` | `/api/prescriptions` | Liste des ordonnances non consommées, plus récentes d'abord |
+| `POST` | `/api/prescriptions` | Crée une ordonnance à partir de `{ patient, doctor, content }` |
+| `GET` | `/api/prescriptions/:uuid` | Lit une ordonnance (`404` si inconnue) |
+| `POST` | `/api/prescriptions/:uuid/consume` | Consomme une ordonnance (`409` si déjà consommée, `410` si expirée) |
+
+À la création, le back génère l'`uuid` et un `code` aléatoire unique de 8 chiffres. La date de validité est fixée à un mois après la création.
 
 ## Base de données
 
-- Les scripts SQL de `db/init/` sont exécutés au **premier** démarrage du container (volume vide).
-- Repartir de zéro : `docker compose down -v && docker compose up -d`
+Une seule table, `prescriptions`, définie dans `db/init/01-schema.sql` :
+
+| Colonne | Type |
+|---|---|
+| `uuid` | `UUID`, clé primaire |
+| `consumed` | `BOOLEAN`, `false` par défaut |
+| `doctor` | `VARCHAR(255)` |
+| `patient` | `VARCHAR(255)` |
+| `code` | `CHAR(8)`, 8 chiffres, unique |
+| `content` | `TEXT` |
+| `creation_date` | `TIMESTAMPTZ`, date de création |
+| `validation_date` | `TIMESTAMPTZ`, création + 1 mois |
+
+- Les scripts de `db/init/` ne sont exécutés qu'au **premier** démarrage, quand le volume de la base est vide. Après une modification du schéma, il faut l'appliquer à la main ou repartir de zéro.
+- Repartir de zéro (supprime toutes les données) : `docker compose down -v && docker compose up -d`
 - Console SQL : `docker exec -it qr-code-db psql -U qrcode -d qrcode`
